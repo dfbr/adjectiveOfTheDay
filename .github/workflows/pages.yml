@@ -1,0 +1,76 @@
+# Builds the public site and puts it on GitHub Pages: on every push, and after each
+# midnight in Norway so the new day's adjective appears.
+name: Public site
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # UTC. Midnight in Norway is 22:00 in summer and 23:00 in winter; GitHub can start
+    # late or skip a run, so the last one is a second chance before breakfast.
+    - cron: "10 22 * * *"
+    - cron: "10 23 * * *"
+    - cron: "40 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  TZ: Europe/Oslo
+
+jobs:
+  publish:
+    # Until Pages is turned on in the repository settings, pushes have nowhere to go
+    if: github.event_name != 'push' || github.event.repository.has_pages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-build.txt pytest
+      - run: python -m pytest -q
+      - id: pages
+        uses: actions/configure-pages@v6
+      - run: python build.py "$BASE_URL"
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v5
+
+  # A monthly list of what has been published. It also counts as activity: GitHub turns off
+  # schedules in public repositories where nothing has happened for 60 days.
+  log:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-build.txt
+      - run: python build.py --log
+      - run: |
+          git add --all
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "List last month's adjectives"
+          git push

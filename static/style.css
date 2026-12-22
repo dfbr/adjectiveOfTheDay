@@ -19,6 +19,7 @@
   --display: Fell, Georgia, "Times New Roman", serif;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--endpaper); color: var(--ink); font: 1.1875rem/1.55 var(--text); }
 .wrap { width: min(70rem, 100% - 2.5rem); margin-inline: auto; }
 a { color: var(--cloth); text-decoration-thickness: 1px; text-underline-offset: .18em; }

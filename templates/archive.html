@@ -1,32 +1,26 @@
 {% extends "base.html" %}
 {% from "_slip.html" import slip %}
 {% block title %}Past adjectives | {{ site_name }}{% endblock %}
+{% block head %}<script src="{{ url_for('static', filename='archive.js') }}" defer></script>{% endblock %}
 {% block main %}
 <h1 class="page">Past adjectives</h1>
-<div class="finders">
+{# Search runs in the browser (static/archive.js), so it's the same on the Pi and on GitHub Pages. #}
+<div class="finders" id="finders" hidden data-index="{{ url_for('search_index') }}" data-day="{{ url_for('index') }}day/">
   <form method="get" action="{{ url_for('archive') }}" role="search">
     <label for="q">Find a word or meaning</label>
-    <div class="field"><input id="q" name="q" type="search" required maxlength="60" value="{{ query }}"><button>Search</button></div>
+    <div class="field"><input id="q" name="q" type="search" required maxlength="60"><button>Search</button></div>
   </form>
   <form method="get" action="{{ url_for('archive') }}">
     <label for="date">Go to a date</label>
     <div class="field"><input id="date" name="date" type="date" required min="{{ first_day.isoformat() }}" max="{{ today.isoformat() }}"><button>Go</button></div>
   </form>
 </div>
-{% if query %}
-  {% if results %}
-  <h2>{{ results|length }} {{ 'match' if results|length == 1 else 'matches' }} for “{{ query }}”</h2>
-  <ul class="results">
-    {% for d, e in results %}
-    <li><a href="{{ url_for('day_page', day=d.isoformat()) }}">{{ e.word }}</a> <span>{{ e.definition }}</span> <time datetime="{{ d.isoformat() }}">{{ d|long_date }}</time></li>
-    {% endfor %}
-  </ul>
-  {% else %}
-  <h2>Nothing yet for “{{ query }}”</h2>
-  <p>Only adjectives that have already appeared can be found. Try a simpler word, such as “cold” or “cheerful”.</p>
-  {% endif %}
+<section id="found" hidden>
+  <h2 aria-live="polite"></h2>
+  <ul class="results"></ul>
   <p><a href="{{ url_for('archive') }}">Show all past adjectives</a></p>
-{% else %}
+</section>
+<div id="all">
   {% if years|length > 1 %}
   <nav class="years" aria-label="Year">
     {% for y in years %}<a href="{{ url_for('archive', year=y) }}"{% if y == year %} aria-current="page"{% endif %}>{{ y }}</a>{% endfor %}
@@ -37,5 +31,5 @@
     <section class="card"><h2>{{ month }}</h2>{{ slip(items) }}</section>
     {% endfor %}
   </div>
-{% endif %}
+</div>
 {% endblock %}

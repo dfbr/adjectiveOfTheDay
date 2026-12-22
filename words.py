@@ -21,26 +21,11 @@ def published(first: date, today: date) -> list[tuple[date, dict]]:
     return [(d, for_date(d)) for d in (today - timedelta(n) for n in range(days))]
 
 
-def search(first: date, today: date, query: str) -> list[tuple[date, dict]]:
-    """Past entries matching a word, its definition or its associated words, best first."""
-    q = query.casefold().strip()
-    found, seen = [], set()
-    for day, entry in published(first, today):
-        if entry["date"] in seen:
-            continue
-        seen.add(entry["date"])
-        word = entry["word"].casefold()
-        associated = [w.casefold() for w in entry["similar"] + entry["opposite"] + entry["related"]]
-        if q == word:
-            score = 0
-        elif word.startswith(q):
-            score = 1
-        elif q in associated:
-            score = 2
-        elif q in word or q in entry["definition"].casefold():
-            score = 3
-        else:
-            continue
-        found.append((score, day, entry))
-    found.sort(key=lambda item: item[0])  # stable, so newest first within a score
-    return [(day, entry) for _, day, entry in found]
+
+def long_date(day: date) -> str:
+    return f"{day.day} {day:%B %Y}"
+
+
+def ordinal(n: int) -> str:
+    suffix = "th" if n % 100 in (11, 12, 13) else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n:,}{suffix}"

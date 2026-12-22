@@ -6,6 +6,7 @@ import pytest
 
 import app as app_module
 import mailer
+import newsletter
 import words
 
 BASE = "https://pi.example.ts.net/adjectives"
@@ -44,6 +45,7 @@ def outbox(monkeypatch):
 @pytest.fixture
 def app(tmp_path, monkeypatch, outbox):
     monkeypatch.setattr(app_module, "date", FakeDate)
+    monkeypatch.setattr(newsletter, "date", FakeDate)
     monkeypatch.setattr(FakeDate, "now", date(2027, 3, 10))
     return app_module.create_app({"TESTING": True, "DATABASE": str(tmp_path / "s.db"), "BASE_URL": BASE})
 
@@ -96,21 +98,26 @@ def test_past_days_only(client):
     assert client.get("/day/nonsense/").status_code == 404
 
 
-def test_archive_and_search(client):
+def test_archive(client):
     page = client.get("/archive/").text
     assert "gossamer" in page and "mercurial" not in page and "auspicious" not in page
-    assert "auspicious" in client.get("/archive/?year=2026").text
-    assert "gelid" in client.get("/archive/?q=icy").text
-    assert "Nothing yet" in client.get("/archive/?q=mercurial").text  # tomorrow's word stays secret
-    assert "&lt;script&gt;" in client.get("/archive/?q=<script>").text
-    assert client.get("/archive/?date=2027-01-02").headers["Location"].endswith("/day/2027-01-02/")
+    assert "auspicious" in client.get("/archive/2026/").text
+    assert client.get("/archive/2028/").status_code == 404
+
+
+def test_search_index(client):
+    index = client.get("/search.json").json
+    assert index[0]["word"] == "gossamer" and index[0]["url"] == "/day/2027-03-10/"
+    assert index[-1]["word"] == "auspicious"
+    assert "mercurial" not in [e["word"] for e in index], "tomorrow's word stays secret"
 
 
 def test_repeats_after_a_year(client, monkeypatch):
     monkeypatch.setattr(FakeDate, "now", date(2029, 1, 1))
     assert "nascent" in client.get("/").text
     assert client.get("/day/2028-02-29/").status_code == 200
-    assert client.get("/archive/?q=nascent").text.count("/day/") == 1
+    index = client.get("/search.json").json
+    assert len(index) == 366 and index[0]["url"] == "/day/2029-01-01/"
 
 
 def test_works_under_a_path(client):
@@ -174,3 +181,32 @@ def test_all_emails_render(app, outbox):
         for e in words.ENTRIES:
             month, day = map(int, e["date"].split("-"))
             mailer.build("a@b.cc", "x", "daily", unsubscribe_url="https://x", day=date(2028, month, day), entry=e).as_bytes()
+
+
+# ---- public site
+
+def test_public_build_has_the_same_pages_without_the_newsletter(client, tmp_path, monkeypatch):
+    pytest.importorskip("flask_frozen")
+    import build
+    monkeypatch.setattr(app_module, "date", FakeDate)
+    monkeypatch.setattr(build, "date", FakeDate)
+    out = tmp_path / "site"
+    build.build("https://words.example.org/sub", out)
+    assert (out / "404.html").exists() and not (out / "subscribe").exists()
+    assert len(list((out / "day").iterdir())) == 79
+    for page in out.rglob("*.html"):
+        text = page.read_text(encoding="utf-8")
+        assert "ubscribe" not in text and "Daily email" not in text and "/subscribe/" not in text, page
+        assert 'href="/sub/archive/"' in text
+    article = lambda text: re.search(r"<article.*?</article>", text, re.S)[0]
+    public = article((out / "day/2027-02-02/index.html").read_text(encoding="utf-8"))
+    assert public.replace("/sub/", "/") == article(client.get("/day/2027-02-02/").text)
+
+
+def test_published_log(tmp_path, monkeypatch):
+    pytest.importorskip("flask_frozen")
+    import build
+    monkeypatch.setattr(build, "date", FakeDate)
+    build.write_log(tmp_path / "log.md")
+    text = (tmp_path / "log.md").read_text(encoding="utf-8")
+    assert "**auspicious**" in text and "**ephemeral**" in text and "March" not in text

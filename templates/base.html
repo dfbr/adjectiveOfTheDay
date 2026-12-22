@@ -6,6 +6,7 @@
   <title>{% block title %}{{ site_name }}{% endblock %}</title>
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% block head %}{% endblock %}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -13,7 +14,7 @@
   <div class="wrap">
     <a class="title" href="{{ url_for('index') }}">{{ site_name }}</a>
     <nav aria-label="Main">
-      {% for endpoint, label in [('index', 'Today'), ('archive', 'Past adjectives'), ('subscribe_page', 'Daily email')] %}
+      {% for endpoint, label in [('index', 'Today'), ('archive', 'Past adjectives')] + ([] if public else [('newsletter.subscribe_page', 'Daily email')]) %}
       <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>
