@@ -1,0 +1,18 @@
+{% extends "email/_layout.html" %}
+{% block preheader %}<div style="display:none;max-height:0;overflow:hidden;">{{ entry.definition }}</div>{% endblock %}
+{% block body %}
+<p style="margin:0;color:#58605b;">{{ day.strftime('%A') }} {{ day|long_date }}</p>
+<h1 style="margin:4px 0 6px;font-weight:normal;font-size:{{ 40 if entry.word|length > 11 else 54 }}px;line-height:1.1;">{{ entry.word }}</h1>
+<p style="margin:0 0 20px;color:#58605b;">{{ entry.pronunciation }} &nbsp;<i>adjective</i></p>
+<p style="margin:0 0 18px;font-size:22px;line-height:1.35;">{{ entry.definition }}</p>
+<p style="margin:0 0 24px;">{{ entry.explanation }}</p>
+<h2 style="margin:0 0 8px;font-weight:normal;font-size:22px;">In a sentence</h2>
+{% for example in entry.examples %}<p style="margin:0 0 10px;font-style:italic;">{{ example }}</p>
+{% endfor %}
+<h2 style="margin:24px 0 8px;font-weight:normal;font-size:22px;">Words nearby</h2>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:18px;line-height:1.45;border-bottom:1px solid #b9cdd6;">
+{% for label, list in [('Similar', entry.similar), ('Opposite', entry.opposite), ('Related', entry.related)] %}<tr><td width="90" valign="top" style="padding:7px 0;border-top:1px solid #b9cdd6;color:#58605b;font-style:italic;">{{ label }}</td><td valign="top" style="padding:7px 0;border-top:1px solid #b9cdd6;">{{ list|join(', ') }}</td></tr>
+{% endfor %}</table>
+<p style="margin:22px 0 0;color:#55358c;font-weight:bold;font-size:16px;letter-spacing:0.5px;"><a href="{{ url_for('archive', _external=True) }}" style="color:#55358c;">Look up past adjectives</a></p>
+{% endblock %}
+{% block footer %}You get this email because you subscribed to {{ site_name }}. {% if unsubscribe_url %}<a href="{{ unsubscribe_url }}" style="color:#16423c;">Unsubscribe</a>. {% endif %}Links open only on devices connected to Tailscale.{% endblock %}

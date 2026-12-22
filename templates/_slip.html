@@ -1,0 +1,8 @@
+{# A library date slip: each past day is a stamp. #}
+{% macro slip(items) %}
+<ol class="slip">
+  {% for d, e in items %}
+  <li><a href="{{ url_for('day_page', day=d.isoformat()) }}"><time datetime="{{ d.isoformat() }}">{{ d.day }} {{ d.strftime('%b %Y') }}</time> <span>{{ e.word }}</span></a></li>
+  {% endfor %}
+</ol>
+{% endmacro %}

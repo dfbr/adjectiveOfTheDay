@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_slip.html" import slip %}
+{% block title %}{{ entry.word }}, {{ day|long_date }} | {{ site_name }}{% endblock %}
+{% block main %}
+<div class="spread">
+  <article class="entry">
+    <p class="date"><time datetime="{{ day.isoformat() }}">{{ day.strftime('%A') }} {{ day|long_date }}</time></p>
+    <h1{% if entry.word|length > 11 %} class="long"{% endif %}>{{ entry.word }}</h1>
+    <p class="grammar"><span class="say">{{ entry.pronunciation }}</span> <i>adjective</i></p>
+    <p class="definition">{{ entry.definition }}</p>
+    <p class="explanation">{{ entry.explanation }}</p>
+
+    <h2>In a sentence</h2>
+    <ul class="examples">
+      {% for example in entry.examples %}<li>{{ example }}</li>{% endfor %}
+    </ul>
+
+    <h2>Words nearby</h2>
+    <dl class="nearby">
+      <div><dt>Similar</dt><dd>{{ entry.similar|join(', ') }}</dd></div>
+      <div><dt>Opposite</dt><dd>{{ entry.opposite|join(', ') }}</dd></div>
+      <div><dt>Related</dt><dd>{{ entry.related|join(', ') }}</dd></div>
+    </dl>
+
+    <p class="rank">By use in books, this is the {{ entry.rank|ordinal }} most common adjective in English.</p>
+    <nav class="turn" aria-label="Other days">
+      {% if previous %}<a rel="prev" href="{{ url_for('day_page', day=previous.isoformat()) }}">Previous day</a>{% endif %}
+      {% if following %}<a rel="next" href="{{ url_for('day_page', day=following.isoformat()) }}">Next day</a>{% endif %}
+    </nav>
+  </article>
+
+  <aside>
+    {% if recent %}
+    <section class="card">
+      <h2>Recently issued</h2>
+      {{ slip(recent) }}
+      <p><a href="{{ url_for('archive') }}">All past adjectives</a></p>
+    </section>
+    {% endif %}
+    <section>
+      <h2>Delivered daily</h2>
+      <p>One adjective by email every morning at {{ send_time }}.</p>
+      {% include "_signup.html" %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

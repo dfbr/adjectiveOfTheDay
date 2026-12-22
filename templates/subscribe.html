@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Daily email | {{ site_name }}{% endblock %}
+{% block main %}
+<div class="narrow">
+  <h1 class="page">Daily email</h1>
+  <p>One adjective every morning at {{ send_time }}, with its definition, its story, two examples and the words that live nearby. You'll be sent a link to confirm your address, and every email has a link to unsubscribe.</p>
+  {% include "_signup.html" %}
+</div>
+{% endblock %}

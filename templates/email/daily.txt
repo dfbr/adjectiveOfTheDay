@@ -1,0 +1,24 @@
+{% autoescape false %}{{ site_name }}
+{{ day.strftime('%A') }} {{ day|long_date }}
+
+{{ entry.word }}
+{{ entry.pronunciation }}, adjective
+
+{{ entry.definition|wordwrap(72) }}
+
+{{ entry.explanation|wordwrap(72) }}
+
+In a sentence
+{% for example in entry.examples %}
+{{ ('* ' ~ example)|wordwrap(72) }}
+{% endfor %}
+Words nearby
+
+Similar:  {{ entry.similar|join(', ') }}
+Opposite: {{ entry.opposite|join(', ') }}
+Related:  {{ entry.related|join(', ') }}
+
+Past adjectives: {{ url_for('archive', _external=True) }}
+{% if unsubscribe_url %}Unsubscribe: {{ unsubscribe_url }}
+{% endif %}(Links open only on devices connected to Tailscale.)
+{% endautoescape %}
