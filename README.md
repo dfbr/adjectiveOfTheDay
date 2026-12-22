@@ -76,7 +76,7 @@ month, which is there to be read but also prevents that.
 | Content | one JSON file (`content/entries.json`), looked up by date (`words.py`) |
 | Subscribers | SQLite, in `instance/subscribers.db` |
 | Email | Python's `email` and `smtplib`, through Fastmail SMTP (`newsletter.py`, `mailer.py`) |
-| Schedule | a systemd timer, `adjectives-send.timer` |
+| Schedule | systemd timers, `adjectives-send.timer` and `adjectives-update.timer` |
 
 - New subscribers must follow a link in a confirmation email. Every daily email has an
   unsubscribe link.
@@ -92,9 +92,26 @@ systemctl list-timers 'adjectives-*'
 journalctl -u 'adjectives-*' -f
 ```
 
-To change content, edit `content/entries.json` and push: the public site updates itself, and
-the Pi updates with `./install.sh --update`. `FIRST_DAY`
+To change content, edit `content/entries.json` and push. The public site updates
+straight away and the Pi overnight, or at once with `./install.sh --update`. `FIRST_DAY`
 in `instance/config.toml` sets where the archive begins (default `2026-12-22`).
+
+## Nightly updates on the Pi
+
+Around 04:20 the Pi checks GitHub (`update.py`). If there's a new version on `main`, it tries
+it in a temporary folder, switches to it only if the site works, and restarts the website.
+Otherwise it stays on the version it has, and pi-index shows the update as failed.
+
+- Anything pushed to `main` will run on the Pi the next night, as your user.
+- Changes to `install.sh` (services, nginx) aren't applied automatically, because they need
+  root. Run `./install.sh` for those.
+- Don't edit files on the Pi: local changes can block updates. Settings in `instance/` are fine.
+
+```sh
+sudo systemctl start adjectives-update.service    # update now
+journalctl -u adjectives-update                   # what happened
+sudo systemctl disable --now adjectives-update.timer    # turn off, until install.sh is next run
+```
 
 ## The word list
 

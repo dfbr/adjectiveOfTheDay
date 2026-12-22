@@ -45,10 +45,12 @@ cd "$DIR"
 
 if [[ $MODE == uninstall ]]; then
   say "Removing services"
-  sudo systemctl disable --now adjectives-web.service adjectives-send.timer 2>/dev/null || true
+  sudo systemctl disable --now adjectives-web.service adjectives-send.timer adjectives-update.timer 2>/dev/null || true
   sudo rm -f /etc/systemd/system/adjectives-web.service
   sudo rm -f /etc/systemd/system/adjectives-send.service
   sudo rm -f /etc/systemd/system/adjectives-send.timer
+  sudo rm -f /etc/systemd/system/adjectives-update.service
+  sudo rm -f /etc/systemd/system/adjectives-update.timer
   sudo rm -f /etc/pi-index.d/adjectives.toml
   sudo rm -f /etc/nginx/pi-locations/adjectives.conf
   sudo nginx -t 2>/dev/null && sudo systemctl reload nginx
@@ -69,6 +71,7 @@ if [[ $APT -eq 1 ]]; then
   "$PYTHON" -c "import flask" 2>/dev/null || missing+=(python3-flask)
   "$PYTHON" -c "import gunicorn" 2>/dev/null || missing+=(python3-gunicorn)
   command -v nginx >/dev/null || [[ -x /usr/sbin/nginx ]] || missing+=(nginx)
+  command -v git >/dev/null || missing+=(git)
   if [[ ${#missing[@]} -gt 0 ]]; then
     say "Installing packages: ${missing[*]}"
     sudo apt-get update -qq
@@ -195,9 +198,45 @@ Persistent=true
 WantedBy=timers.target
 EOF
 
+# Nightly update from GitHub. The update runs as $RUN_USER; only the fixed restart command
+# (the + line) runs as root.
+sudo tee /etc/systemd/system/adjectives-update.service >/dev/null <<EOF
+[Unit]
+Description=Adjective of the Day: update from GitHub
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=6h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+User=$RUN_USER
+WorkingDirectory=$DIR
+ExecStart=$PYTHON $DIR/update.py
+ExecStartPost=+/usr/bin/systemctl try-restart adjectives-web.service
+Restart=on-failure
+RestartSec=30min
+Nice=10
+$HARDENING
+ReadWritePaths=$DIR
+EOF
+
+sudo tee /etc/systemd/system/adjectives-update.timer >/dev/null <<EOF
+[Unit]
+Description=Adjective of the Day: nightly update from GitHub
+
+[Timer]
+OnCalendar=*-*-* 04:20
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
 sudo systemctl daemon-reload
-sudo systemctl enable adjectives-web.service adjectives-send.timer >/dev/null
-sudo systemctl restart adjectives-web.service adjectives-send.timer
+sudo systemctl enable adjectives-web.service adjectives-send.timer adjectives-update.timer >/dev/null
+sudo systemctl restart adjectives-web.service adjectives-send.timer adjectives-update.timer
 
 # ------------------------------------------------------------------ nginx
 say "Publishing through nginx at $WEB_PATH/"
@@ -235,7 +274,7 @@ sudo tee /etc/pi-index.d/adjectives.toml >/dev/null <<EOF
 name = "Adjective of the Day"
 description = "A new adjective every day, on the web and by email."
 repo = "https://github.com/dfbr/adjectiveOfTheDay"
-units = ["adjectives-web.service", "adjectives-send.timer"]
+units = ["adjectives-web.service", "adjectives-send.timer", "adjectives-update.timer"]
 
 [[links]]
 label = "Website"
@@ -255,6 +294,7 @@ cat <<EOF
 Done.
   Website:      $BASE_URL/
   Daily email:  $SEND_TIME ($(date +%Z))
+  Updates:      nightly from GitHub, around 04:20
   Test email:   python3 -m flask --app app send-test you@example.com
   Logs:         journalctl -u 'adjectives-*' -f
 EOF
