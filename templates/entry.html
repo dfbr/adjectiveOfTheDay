@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 {% from "_slip.html" import slip %}
+{# Words that have had a day of their own link back to it #}
+{% macro nearby(list) %}
+{%- for word in list %}{% if word in issued %}<a href="{{ url_for('day_page', day=issued[word].isoformat()) }}">{{ word }}</a>{% else %}{{ word }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor -%}
+{% endmacro %}
 {% block title %}{{ entry.word }}, {{ day|long_date }} | {{ site_name }}{% endblock %}
 {% block main %}
 <div class="spread">
@@ -17,10 +21,18 @@
 
     <h2>Words nearby</h2>
     <dl class="nearby">
-      <div><dt>Similar</dt><dd>{{ entry.similar|join(', ') }}</dd></div>
-      <div><dt>Opposite</dt><dd>{{ entry.opposite|join(', ') }}</dd></div>
-      <div><dt>Related</dt><dd>{{ entry.related|join(', ') }}</dd></div>
+      <div><dt>Similar</dt><dd>{{ nearby(entry.similar) }}</dd></div>
+      <div><dt>Opposite</dt><dd>{{ nearby(entry.opposite) }}</dd></div>
+      <div><dt>Related</dt><dd>{{ nearby(entry.related) }}</dd></div>
     </dl>
+
+    {% if see_also %}
+    <h2>See also</h2>
+    <ul class="see-also">
+      {% for d, e in see_also %}<li><a href="{{ url_for('day_page', day=d.isoformat()) }}">{{ e.word }}</a>: {{ e.definition }} <time datetime="{{ d.isoformat() }}">{{ d|long_date }}</time></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
 
     <p class="rank">By use in books, this is the {{ entry.rank|ordinal }} most common adjective in English.</p>
     <nav class="turn" aria-label="Other days">

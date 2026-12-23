@@ -17,6 +17,10 @@ Words nearby
 Similar:  {{ entry.similar|join(', ') }}
 Opposite: {{ entry.opposite|join(', ') }}
 Related:  {{ entry.related|join(', ') }}
-
+{% if see_also %}
+See also
+{% for d, e in see_also %}
+{{ e.word }}: {{ public_url }}/day/{{ d.isoformat() }}/
+{% endfor %}{% endif %}
 Past adjectives: {{ public_url }}/archive/
 {% endautoescape %}

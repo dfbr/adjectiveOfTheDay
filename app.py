@@ -65,7 +65,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         today = date.today()
         recent = [(d, e) for d, e in words.published(max(first_day, today - timedelta(8)), today) if d != day][:8]
         return render_template(
-            "entry.html", day=day, entry=words.for_date(day), recent=recent,
+            "entry.html", day=day, entry=words.for_date(day), recent=recent, **words.earlier(day, first_day),
             previous=day - timedelta(1) if day > first_day else None,
             following=day + timedelta(1) if day < today else None)
 

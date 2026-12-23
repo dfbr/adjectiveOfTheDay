@@ -30,6 +30,7 @@ SMTP_HOST, SMTP_PORT = "smtp.fastmail.com", 465
 def build(day: date) -> EmailMessage:
     app = create_app({})
     entry = words.for_date(day)
+    context = {"day": day, "entry": entry, **words.earlier(day, date.fromisoformat(app.config["FIRST_DAY"]))}
     user, domain = SENDER.split("@")
     msg = EmailMessage(policy=SMTP)
     msg["From"] = Address(app.config["SITE_NAME"], user, domain)
@@ -38,8 +39,8 @@ def build(day: date) -> EmailMessage:
     msg["Date"] = formatdate(localtime=True)
     msg["Message-ID"] = make_msgid(domain=domain)
     with app.test_request_context():
-        msg.set_content(render_template("email/daily.txt", day=day, entry=entry))
-        msg.add_alternative(render_template("email/daily.html", day=day, entry=entry), subtype="html")
+        msg.set_content(render_template("email/daily.txt", **context))
+        msg.add_alternative(render_template("email/daily.html", **context), subtype="html")
     return msg
 
 

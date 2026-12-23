@@ -96,6 +96,10 @@ To change content, edit the file for that year and push. The public site updates
 straight away and the Pi overnight, or at once with `./install.sh --update`. `FIRST_DAY`
 in `instance/config.toml` sets where the archive begins (default `2026-12-22`).
 
+Words under "Words nearby" that have already had a day of their own link back to it, and
+"See also" lists up to three earlier entries that are close in meaning. Both are worked out
+from the associated words (`words.py`) and never point to a day that is still to come.
+
 To add an eighth year, add `content/year8.json` in the same format before 22 December 2033.
 It only needs a 29 February if its year has one.
 

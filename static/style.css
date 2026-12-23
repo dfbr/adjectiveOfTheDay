@@ -57,6 +57,9 @@ h1.page { font-size: clamp(2.25rem, 6vw, 3.25rem); margin: 0 0 1.25rem; }
 .nearby div:last-child { border-bottom: 1px solid var(--rule); }
 .nearby dt { color: var(--faded); font-style: italic; }
 .nearby dd { margin: 0; }
+.see-also { list-style: none; padding: 0; margin: 0; max-width: 38em; }
+.see-also li { margin-bottom: .5rem; }
+.see-also time { color: var(--faded); white-space: nowrap; }
 .rank { color: var(--faded); margin: 1.75rem 0 0; }
 .turn { display: flex; justify-content: space-between; margin-top: 1.5rem; }
 .turn [rel=next] { margin-left: auto; }

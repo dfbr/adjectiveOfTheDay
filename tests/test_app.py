@@ -104,6 +104,33 @@ def test_works_under_a_path(client):
     assert 'href="/adjectives/archive/"' in page and 'href="/archive/"' not in page
 
 
+def test_links_only_go_back(app, monkeypatch):
+    last = words.START + timedelta(2 * TOTAL)  # well into the repeat
+    for day in (words.START + timedelta(n) for n in range(0, 2 * TOTAL, 5)):
+        links = words.earlier(day, words.START)
+        targets = [*links["issued"].values(), *(d for d, _ in links["see_also"])]
+        assert all(words.START <= d < day for d in targets), day
+        assert all(words.for_date(d)["word"] == word for word, d in links["issued"].items())
+        assert words.for_date(day)["word"] not in [e["word"] for _, e in links["see_also"]]
+    monkeypatch.setattr(FakeDate, "now", last)
+    monkeypatch.setattr(send, "create_app", lambda _config: app)
+    day = date(2028, 12, 26)  # charitable
+    page = re.search(r"<article.*?</article>", app.test_client().get(f"/day/{day}/").text, re.S)[0]
+    email = send.build(day)
+    text, html = (email.get_body((kind,)).get_content() for kind in ("plain", "html"))
+    see_also = words.related_before(day, words.START)
+    assert see_also
+    for d, entry in see_also:
+        assert f'href="/day/{d}/"' in page and entry["definition"] in text + html
+        assert f"https://adjectives.dfbr.co.uk/day/{d}/" in text and f"/day/{d}/" in html
+    for d in map(date.fromisoformat, re.findall(r"/day/([\d-]+)/", text + html)):
+        assert d < day
+
+
+def test_first_day_has_no_links():
+    assert words.earlier(words.START, words.START) == {"issued": {}, "see_also": []}
+
+
 # ---- email
 
 def test_email(monkeypatch):

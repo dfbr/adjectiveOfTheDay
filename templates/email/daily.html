@@ -11,8 +11,10 @@
 {% endfor %}
 <h2 style="margin:24px 0 8px;font-weight:normal;font-size:22px;">Words nearby</h2>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:18px;line-height:1.45;border-bottom:1px solid #b9cdd6;">
-{% for label, list in [('Similar', entry.similar), ('Opposite', entry.opposite), ('Related', entry.related)] %}<tr><td width="90" valign="top" style="padding:7px 0;border-top:1px solid #b9cdd6;color:#58605b;font-style:italic;">{{ label }}</td><td valign="top" style="padding:7px 0;border-top:1px solid #b9cdd6;">{{ list|join(', ') }}</td></tr>
+{% for label, list in [('Similar', entry.similar), ('Opposite', entry.opposite), ('Related', entry.related)] %}<tr><td width="90" valign="top" style="padding:7px 0;border-top:1px solid #b9cdd6;color:#58605b;font-style:italic;">{{ label }}</td><td valign="top" style="padding:7px 0;border-top:1px solid #b9cdd6;">{% for word in list %}{% if word in issued %}<a href="{{ public_url }}/day/{{ issued[word].isoformat() }}/" style="color:#55358c;">{{ word }}</a>{% else %}{{ word }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>
 {% endfor %}</table>
-<p style="margin:22px 0 0;color:#55358c;font-weight:bold;font-size:16px;letter-spacing:0.5px;"><a href="{{ public_url }}/archive/" style="color:#55358c;">Look up past adjectives</a></p>
+{% if see_also %}<h2 style="margin:24px 0 8px;font-weight:normal;font-size:22px;">See also</h2>
+{% for d, e in see_also %}<p style="margin:0 0 8px;font-size:18px;line-height:1.45;"><a href="{{ public_url }}/day/{{ d.isoformat() }}/" style="color:#55358c;">{{ e.word }}</a>: {{ e.definition }}</p>
+{% endfor %}{% endif %}<p style="margin:22px 0 0;color:#55358c;font-weight:bold;font-size:16px;letter-spacing:0.5px;"><a href="{{ public_url }}/archive/" style="color:#55358c;">Look up past adjectives</a></p>
 {% endblock %}
 {% block footer %}One adjective every morning, from <a href="{{ public_url }}/" style="color:#16423c;">adjectives.dfbr.co.uk</a>.{% endblock %}
