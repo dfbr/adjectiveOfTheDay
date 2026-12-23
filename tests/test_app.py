@@ -10,6 +10,7 @@ import send
 import words
 
 ENTRIES = [e for year in words.YEARS for e in year.values()]
+TOTAL = 7 * 365 + 2  # 29 February in 2028 and 2032
 
 
 class FakeDate(date):
@@ -46,12 +47,12 @@ def test_every_day_of_every_year_has_a_complete_entry():
         assert len(e["examples"]) == 2 and all(e["word"].lower() in x.lower() for x in e["examples"]), e["word"]
 
 
-def test_three_years_then_again():
-    days = [words.START + timedelta(n) for n in range(3 * 365 + 1)]  # includes 29 February 2028
-    assert days[-1] == date(2029, 12, 21)
+def test_seven_years_then_again():
+    days = [words.START + timedelta(n) for n in range(TOTAL)]
+    assert days[-1] == date(2033, 12, 21)
     assert len({words.for_date(d)["word"] for d in days}) == len(days)
-    assert words.for_date(date(2029, 12, 22)) == words.for_date(words.START)
-    assert words.for_date(date(2030, 1, 1)) == words.for_date(date(2027, 1, 1))
+    assert words.for_date(date(2033, 12, 22)) == words.for_date(words.START)
+    assert words.for_date(date(2034, 1, 1)) == words.for_date(date(2027, 1, 1))
 
 
 def test_words_come_from_the_ranked_list():
@@ -90,12 +91,12 @@ def test_search_index(client):
 
 
 def test_search_index_lists_a_repeated_word_once(client, monkeypatch):
-    monkeypatch.setattr(FakeDate, "now", date(2030, 1, 1))
+    monkeypatch.setattr(FakeDate, "now", date(2034, 1, 1))
     assert "nascent" in client.get("/").text
     assert client.get("/day/2028-02-29/").status_code == 200
     index = client.get("/search.json").json
-    assert len(index) == len({e["word"] for e in index}) == 3 * 365 + 1
-    assert index[0]["url"] == "/day/2030-01-01/"
+    assert len(index) == len({e["word"] for e in index}) == TOTAL
+    assert index[0]["url"] == "/day/2034-01-01/"
 
 
 def test_works_under_a_path(client):
@@ -130,7 +131,7 @@ def test_email(monkeypatch):
 
 
 def test_all_emails_render():
-    for n in range(0, 3 * 365 + 1, 3):
+    for n in range(0, TOTAL, 7):
         send.build(words.START + timedelta(n)).as_bytes()
 
 

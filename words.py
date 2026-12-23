@@ -1,4 +1,4 @@
-"""The almanac: one adjective for every date, from three years of entries.
+"""The almanac: one adjective for every date, from a file of entries for each year.
 
 content/year1.json covers 22 December 2026 to 21 December 2027, year2.json the year after,
 and so on. When the files run out they start again from the first, so the site carries on by
@@ -17,7 +17,7 @@ YEARS = [{entry["date"]: entry for entry in json.loads(path.read_text(encoding="
 def for_date(day: date) -> dict:
     key = day.strftime("%m-%d")
     years_since = day.year - START.year - (key < START.strftime("%m-%d"))
-    # Only the first file has a 29 February
+    # Files for years without a 29 February borrow the first file's
     return YEARS[years_since % len(YEARS)].get(key) or YEARS[0][key]
 
 
