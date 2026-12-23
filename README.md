@@ -115,7 +115,7 @@ sudo systemctl disable --now adjectives-update.timer    # turn off, until instal
 
 ## The word list
 
-`content/adjectives-ranked.tsv` holds the 100,000 most used single-word English
+`content/adjectives-ranked.csv` holds the 100,000 most used single-word English
 adjectives, most used first. The 366 daily words all come from it.
 
 - What counts as an adjective: English Wiktionary, via [kaikki.org](https://kaikki.org)

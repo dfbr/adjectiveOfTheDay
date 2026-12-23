@@ -1,3 +1,4 @@
+import csv
 import re
 from datetime import date, timedelta
 from pathlib import Path
@@ -78,9 +79,9 @@ def test_every_day_of_a_leap_year_has_a_complete_entry():
 
 
 def test_words_come_from_the_ranked_list():
-    lines = (Path(words.__file__).parent / "content/adjectives-ranked.tsv").read_text(encoding="utf-8").splitlines()[1:]
-    assert len(lines) == 100_000
-    ranks = {adj.lower(): int(rank) for rank, adj, _ in (line.split("\t") for line in lines)}
+    with open(Path(words.__file__).parent / "content/adjectives-ranked.csv", newline="", encoding="utf-8") as file:
+        ranks = {row["adjective"].lower(): int(row["rank"]) for row in csv.DictReader(file)}
+    assert len(ranks) == 100_000
     assert all(ranks[e["word"].lower()] == e["rank"] for e in words.ENTRIES)
 
 
