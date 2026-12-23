@@ -1,0 +1,84 @@
+# Emails today's adjective at 07:00, Norwegian time.
+#
+# GitHub starts scheduled jobs late, often by hours, so one job set for 07:00 would not do.
+# Instead several start through the night. The first to begin within two hours of 07:00
+# waits until then and sends; the rest find that nothing is needed and stop within seconds.
+# If they are all late, the first one to start sends straight away.
+name: Daily email
+
+on:
+  schedule:
+    - cron: "17 0-8 * * *" # UTC
+  workflow_dispatch: # "Run workflow" sends today's email at once, even if it has been sent
+
+permissions:
+  contents: read
+
+concurrency:
+  group: email
+  cancel-in-progress: false
+
+env:
+  TZ: Europe/Oslo
+  SEND_AT: "07:00"
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - id: day
+        run: echo "today=$(date +%F)" >> "$GITHUB_OUTPUT"
+
+      # A small cache entry, named after the date, records that the email has gone
+      - id: sent
+        uses: actions/cache/restore@v6
+        with:
+          path: sent.txt
+          key: email-sent-${{ steps.day.outputs.today }}
+          lookup-only: true
+
+      - id: decide
+        env:
+          SENT: ${{ steps.sent.outputs.cache-hit }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          wait=$(( $(date -d "$SEND_AT" +%s) - $(date +%s) ))
+          go=true
+          if [ "$MANUAL" = true ]; then wait=0
+          elif [ "$SENT" = true ]; then echo "Already sent today."; go=false
+          elif [ "$wait" -gt 7200 ]; then echo "Too early; a later run will send it."; go=false
+          fi
+          if [ "$wait" -lt 0 ]; then wait=0; fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+          echo "wait=$wait" >> "$GITHUB_OUTPUT"
+
+      - if: steps.decide.outputs.go == 'true'
+        uses: actions/checkout@v7
+      - if: steps.decide.outputs.go == 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - if: steps.decide.outputs.go == 'true'
+        run: pip install flask
+
+      - name: Wait until it's time
+        if: steps.decide.outputs.go == 'true'
+        env:
+          WAIT: ${{ steps.decide.outputs.wait }}
+        run: sleep "$WAIT"
+
+      - name: Send
+        if: steps.decide.outputs.go == 'true'
+        env:
+          FASTMAIL_USERNAME: ${{ secrets.FASTMAIL_USERNAME }}
+          FASTMAIL_PASSWORD: ${{ secrets.FASTMAIL_PASSWORD }}
+        run: |
+          python send.py
+          date > sent.txt
+
+      - if: steps.decide.outputs.go == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: sent.txt
+          key: email-sent-${{ steps.day.outputs.today }}

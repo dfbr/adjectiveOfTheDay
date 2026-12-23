@@ -1,13 +1,12 @@
 """Adjective of the Day: the website.
 
 Runs in two places from the same code and templates:
-  - on the Pi as a Flask app, together with the daily email (newsletter.py)
-  - on GitHub Pages as static files, without the email (build.py)
+  - on the Pi as a Flask app
+  - on GitHub Pages as static files (build.py)
 
-  flask run                      try it locally
-  flask send-daily               email today's adjective (run by a systemd timer)
-  flask send-test you@example    send today's email to one address, now
-  flask subscribers              list who is signed up
+send.py uses the same app to write the daily email.
+
+  flask --app app run        try it locally
 """
 import tomllib
 from datetime import date, timedelta
@@ -25,18 +24,8 @@ def create_app(test_config: dict | None = None) -> Flask:
                 instance_relative_config=True)
     app.config.from_mapping(
         SITE_NAME="Adjective of the Day",
-        PUBLIC=False,                      # True for the GitHub Pages build: no email features
-        BASE_URL="http://127.0.0.1:5000",  # this site: confirm and unsubscribe links in emails
-        PUBLIC_URL="https://adjectives.dfbr.co.uk",  # the public site: all other links in emails
-        FIRST_DAY="2026-12-22",            # the archive begins here
-        SEND_TIME="07:00",                 # only for the wording; the systemd timer does the work
-        SMTP_HOST="smtp.fastmail.com",
-        SMTP_PORT=465,
-        MAIL_FROM="adjectives@dfbr.co.uk",
-        MAIL_USERNAME="",
-        MAIL_PASSWORD="",
-        DATABASE=str(Path(app.instance_path) / "subscribers.db"),
-        MAX_CONTENT_LENGTH=16 * 1024,
+        PUBLIC_URL="https://adjectives.dfbr.co.uk",  # links in the email go here
+        FIRST_DAY="2026-12-22",                      # the archive begins here
     )
     if test_config is None:
         app.config.from_file("config.toml", load=lambda f: tomllib.loads(f.read()), silent=True)
@@ -52,8 +41,8 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     @app.context_processor
     def site_values():
-        return {"site_name": app.config["SITE_NAME"], "public": app.config["PUBLIC"],
-                "send_time": app.config["SEND_TIME"], "first_day": first_day, "today": date.today()}
+        return {"site_name": app.config["SITE_NAME"], "public_url": app.config["PUBLIC_URL"].rstrip("/"),
+                "first_day": first_day, "today": date.today()}
 
     @app.after_request
     def headers(response):
@@ -68,6 +57,9 @@ def create_app(test_config: dict | None = None) -> Flask:
     def not_found(_exc):
         return render_template("message.html", title="No such page", text="There is nothing at this address. "
                                "If you were looking for a day to come, try again when it arrives."), 404
+
+    # GitHub Pages shows this file for any address that doesn't exist
+    app.add_url_rule("/404.html", "missing", lambda: not_found(None)[0])
 
     def entry_page(day: date):
         today = date.today()
@@ -108,17 +100,10 @@ def create_app(test_config: dict | None = None) -> Flask:
         """What static/archive.js searches: each past adjective once, newest first."""
         found = {}
         for day, entry in words.published(first_day, date.today()):
-            found.setdefault(entry["date"], {
+            found.setdefault(entry["word"], {
                 "word": entry["word"], "definition": entry["definition"], "date": words.long_date(day),
                 "url": url_for("day_page", day=day.isoformat()),
                 "associated": entry["similar"] + entry["opposite"] + entry["related"]})
         return jsonify(list(found.values()))
-
-    if app.config["PUBLIC"]:
-        # GitHub Pages shows this file for any address that doesn't exist
-        app.add_url_rule("/404.html", "missing", lambda: not_found(None)[0])
-    else:
-        import newsletter
-        app.register_blueprint(newsletter.bp)
 
     return app

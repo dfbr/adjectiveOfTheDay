@@ -37,13 +37,6 @@
       <p><a href="{{ url_for('archive') }}">All past adjectives</a></p>
     </section>
     {% endif %}
-    {% if not public %}
-    <section>
-      <h2>Delivered daily</h2>
-      <p>One adjective by email every morning at {{ send_time }}.</p>
-      {% include "_signup.html" %}
-    </section>
-    {% endif %}
   </aside>
 </div>
 {% endblock %}

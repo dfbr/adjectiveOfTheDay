@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent
 
 
 def build(base_url: str, destination: Path) -> int:
-    app = create_app({"PUBLIC": True, "FREEZER_DESTINATION": str(destination),
+    app = create_app({"FREEZER_DESTINATION": str(destination),
                       "FREEZER_BASE_URL": base_url.rstrip("/") + "/"})
     first = date.fromisoformat(app.config["FIRST_DAY"])
     past = [day for day, _ in words.published(first, date.today())]
@@ -41,7 +41,7 @@ def build(base_url: str, destination: Path) -> int:
 
 def write_log(path: Path) -> None:
     """A plain list of the words from every finished month."""
-    first = date.fromisoformat(create_app({"PUBLIC": True}).config["FIRST_DAY"])
+    first = date.fromisoformat(create_app({}).config["FIRST_DAY"])
     this_month = date.today().replace(day=1)
     lines = ["# Published adjectives", "", "Updated automatically at the start of each month."]
     month = None

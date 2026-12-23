@@ -17,12 +17,12 @@ ROOT = Path(__file__).resolve().parent
 SOURCE = "https://github.com/dfbr/adjectiveOfTheDay.git"
 SMOKE_TEST = """
 import app, words
-site = app.create_app({"DATABASE": "subscribers.db"})
-client = site.test_client()
-for page in ("/", "/archive/", "/search.json", "/subscribe/"):
+from datetime import date, timedelta
+client = app.create_app({}).test_client()
+for page in ("/", "/archive/", "/search.json"):
     assert client.get(page).status_code == 200, page
-assert len(words.BY_DAY) == 366, "a day is missing"
-assert {"send-daily", "send-test"} <= set(site.cli.commands), "the email commands are missing"
+for n in range(366):
+    assert words.for_date(date.today() + timedelta(n))["word"]
 """
 
 

@@ -1,8 +1,0 @@
-<form class="signup" method="post" action="{{ url_for('newsletter.subscribe') }}">
-  <label for="email">Email address</label>
-  <div class="field">
-    <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="{{ email or '' }}"{% if error %} aria-invalid="true" aria-describedby="email-error"{% endif %}>
-    <button>Subscribe</button>
-  </div>
-  {% if error %}<p class="error" id="email-error" role="alert">{{ error }}</p>{% endif %}
-</form>

@@ -1,8 +1,0 @@
-{% extends "email/_layout.html" %}
-{% block body %}
-<h1 style="margin:0 0 16px;font-weight:normal;font-size:34px;line-height:1.15;">Confirm your subscription</h1>
-<p style="margin:0 0 22px;">Someone, we hope you, asked for one adjective every morning at this address.</p>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#16423c" style="padding:11px 22px;"><a href="{{ confirm_url }}" style="color:#ffffff;text-decoration:none;font-size:18px;">Confirm subscription</a></td></tr></table>
-<p style="margin:22px 0 0;">If it wasn't you, ignore this email and nothing more will be sent.</p>
-{% endblock %}
-{% block footer %}The link opens only on devices connected to Tailscale.{% endblock %}

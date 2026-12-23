@@ -14,7 +14,7 @@
   <div class="wrap">
     <a class="title" href="{{ url_for('index') }}">{{ site_name }}</a>
     <nav aria-label="Main">
-      {% for endpoint, label in [('index', 'Today'), ('archive', 'Past adjectives')] + ([] if public else [('newsletter.subscribe_page', 'Daily email')]) %}
+      {% for endpoint, label in [('index', 'Today'), ('archive', 'Past adjectives')] %}
       <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>

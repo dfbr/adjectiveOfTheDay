@@ -2,24 +2,22 @@
 # Install, update or remove Adjective of the Day on a Raspberry Pi (or any Debian-based box).
 #
 #   ./install.sh                install or re-install (safe to run repeatedly)
-#   ./install.sh --mail         enter the Fastmail login and app password again
 #   ./install.sh --update       git pull, then re-install and restart
-#   ./install.sh --uninstall    remove the services (subscribers and settings are kept)
+#   ./install.sh --uninstall    remove the services
 #
 # Options:
 #   --path /x       where nginx serves the site (default /adjectives)
 #   --port N        local port for the app (default 8087, localhost only)
-#   --time HH:MM    when the daily email goes out (default 07:00)
 #   --no-apt        skip installing packages
 #
 # Run as the user that should own and run the service, not as root. sudo is used
-# for the system parts. --path, --port and --time are remembered.
+# for the system parts. --path and --port are remembered.
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RUN_USER="$(id -un)"
 PYTHON=/usr/bin/python3
-MODE=install; ASK_MAIL=0; APT=1; WEB_PATH=""; PORT=""; SEND_TIME=""
+MODE=install; APT=1; WEB_PATH=""; PORT=""
 
 say()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
@@ -27,14 +25,12 @@ die()  { printf '\033[1;31mxx\033[0m %s\n' "$*" >&2; exit 1; }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --mail) ASK_MAIL=1 ;;
     --update) MODE=update ;;
     --uninstall) MODE=uninstall ;;
     --path) WEB_PATH="${2:?--path needs a value like /adjectives}"; shift ;;
     --port) PORT="${2:?--port needs a number}"; shift ;;
-    --time) SEND_TIME="${2:?--time needs a value like 07:00}"; shift ;;
     --no-apt) APT=0 ;;
-    -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) die "Unknown option: $1 (see --help)" ;;
   esac
   shift
@@ -45,17 +41,15 @@ cd "$DIR"
 
 if [[ $MODE == uninstall ]]; then
   say "Removing services"
-  sudo systemctl disable --now adjectives-web.service adjectives-send.timer adjectives-update.timer 2>/dev/null || true
+  sudo systemctl disable --now adjectives-web.service adjectives-update.timer 2>/dev/null || true
   sudo rm -f /etc/systemd/system/adjectives-web.service
-  sudo rm -f /etc/systemd/system/adjectives-send.service
-  sudo rm -f /etc/systemd/system/adjectives-send.timer
   sudo rm -f /etc/systemd/system/adjectives-update.service
   sudo rm -f /etc/systemd/system/adjectives-update.timer
   sudo rm -f /etc/pi-index.d/adjectives.toml
   sudo rm -f /etc/nginx/pi-locations/adjectives.conf
   sudo nginx -t 2>/dev/null && sudo systemctl reload nginx
   sudo systemctl daemon-reload
-  say "Removed. Subscribers and settings are still in $DIR/instance."
+  say "Removed. Settings are still in $DIR/instance."
   exit 0
 fi
 
@@ -95,46 +89,28 @@ print((tomllib.loads(p.read_text()) if p.exists() else {}).get(sys.argv[1], sys.
 
 WEB_PATH="${WEB_PATH:-$(setting WEB_PATH /adjectives)}"; WEB_PATH="/${WEB_PATH#/}"; WEB_PATH="${WEB_PATH%/}"
 PORT="${PORT:-$(setting PORT 8087)}"
-SEND_TIME="${SEND_TIME:-$(setting SEND_TIME 07:00)}"
 [[ $WEB_PATH =~ ^/[A-Za-z0-9._-]+$ ]] || die "--path must look like /adjectives"
 [[ $PORT =~ ^[0-9]+$ ]] || die "--port must be a number"
-[[ $SEND_TIME =~ ^([01][0-9]|2[0-3]):[0-5][0-9]$ ]] || die "--time must look like 07:00"
 
 if ! systemctl is-active --quiet adjectives-web.service &&
    "$PYTHON" -c 'import socket,sys; s=socket.socket(); s.settimeout(2); sys.exit(s.connect_ex(("127.0.0.1", int(sys.argv[1]))) != 0)' "$PORT"; then
   die "Port $PORT is already used by something else. Choose another with --port."
 fi
 
-MAIL_USERNAME="$(setting MAIL_USERNAME "")"; MAIL_PASSWORD="$(setting MAIL_PASSWORD "")"
-if [[ $ASK_MAIL -eq 1 || -z $MAIL_PASSWORD ]]; then
-  if [[ -t 0 ]]; then
-    echo
-    echo "Email is sent through Fastmail and needs an app password with SMTP access"
-    echo "(Fastmail settings, under Privacy & Security)."
-    echo "The username is your main Fastmail login, not adjectives@dfbr.co.uk."
-    read -rp  "Fastmail username: " MAIL_USERNAME
-    read -rsp "App password (hidden): " MAIL_PASSWORD; echo
-    MAIL_PASSWORD="${MAIL_PASSWORD// /}"
-  else
-    warn "No email login set. Run ./install.sh --mail in a terminal to add it."
-  fi
-fi
-
 say "Writing instance/config.toml"
 BASE_URL="https://${TS_NAME:-$(hostname)}$WEB_PATH"
-( umask 077
-  MAIL_USERNAME="$MAIL_USERNAME" MAIL_PASSWORD="$MAIL_PASSWORD" \
-  "$PYTHON" - "$BASE_URL" "$WEB_PATH" "$PORT" "$SEND_TIME" <<'EOF'
-import json, os, pathlib, sys, tomllib
+"$PYTHON" - "$WEB_PATH" "$PORT" <<'EOF'
+import json, pathlib, sys, tomllib
 path = pathlib.Path("instance/config.toml")
 cfg = tomllib.loads(path.read_text()) if path.exists() else {}
-cfg.update(BASE_URL=sys.argv[1], WEB_PATH=sys.argv[2], PORT=int(sys.argv[3]), SEND_TIME=sys.argv[4],
-           MAIL_USERNAME=os.environ["MAIL_USERNAME"], MAIL_PASSWORD=os.environ["MAIL_PASSWORD"])
-lines = ["# Settings for this machine, updated by install.sh. Not in git: it holds the app password."]
+# GitHub sends the email now, so the Pi has no need of the Fastmail login it used to hold
+for old in ("MAIL_USERNAME", "MAIL_PASSWORD", "MAIL_FROM", "SMTP_HOST", "SMTP_PORT", "SEND_TIME", "BASE_URL", "DATABASE"):
+    cfg.pop(old, None)
+cfg.update(WEB_PATH=sys.argv[1], PORT=int(sys.argv[2]))
+lines = ["# Settings for this machine, updated by install.sh. Not in git."]
 lines += [f"{k} = {json.dumps(v)}" for k, v in cfg.items()]
 path.write_text("\n".join(lines) + "\n")
 EOF
-)
 chmod 600 instance/config.toml
 
 # ------------------------------------------------------------------ systemd
@@ -142,7 +118,6 @@ say "Installing systemd units"
 HARDENING="Environment=PYTHONDONTWRITEBYTECODE=1
 NoNewPrivileges=yes
 ProtectSystem=strict
-ReadWritePaths=$DIR/instance
 PrivateTmp=yes
 PrivateDevices=yes
 ProtectKernelTunables=yes
@@ -167,36 +142,10 @@ $HARDENING
 WantedBy=multi-user.target
 EOF
 
-# If the network or Fastmail is down, try again every 15 minutes for most of the day.
-sudo tee /etc/systemd/system/adjectives-send.service >/dev/null <<EOF
-[Unit]
-Description=Adjective of the Day: send the daily email
-Wants=network-online.target
-After=network-online.target time-sync.target
-StartLimitIntervalSec=16h
-StartLimitBurst=60
-
-[Service]
-Type=oneshot
-User=$RUN_USER
-WorkingDirectory=$DIR
-ExecStart=$PYTHON -m flask --app app send-daily
-Restart=on-failure
-RestartSec=15min
-$HARDENING
-EOF
-
-sudo tee /etc/systemd/system/adjectives-send.timer >/dev/null <<EOF
-[Unit]
-Description=Adjective of the Day: daily email at $SEND_TIME
-
-[Timer]
-OnCalendar=*-*-* $SEND_TIME
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-EOF
+# Earlier versions sent the email from here. GitHub does it now.
+sudo systemctl disable --now adjectives-send.timer 2>/dev/null || true
+sudo rm -f /etc/systemd/system/adjectives-send.timer
+sudo rm -f /etc/systemd/system/adjectives-send.service
 
 # Nightly update from GitHub. The update runs as $RUN_USER; only the fixed restart command
 # (the + line) runs as root.
@@ -235,8 +184,8 @@ WantedBy=timers.target
 EOF
 
 sudo systemctl daemon-reload
-sudo systemctl enable adjectives-web.service adjectives-send.timer adjectives-update.timer >/dev/null
-sudo systemctl restart adjectives-web.service adjectives-send.timer adjectives-update.timer
+sudo systemctl enable adjectives-web.service adjectives-update.timer >/dev/null
+sudo systemctl restart adjectives-web.service adjectives-update.timer
 
 # ------------------------------------------------------------------ nginx
 say "Publishing through nginx at $WEB_PATH/"
@@ -272,9 +221,9 @@ say "Registering with the Pi status page (/etc/pi-index.d)"
 sudo mkdir -p /etc/pi-index.d
 sudo tee /etc/pi-index.d/adjectives.toml >/dev/null <<EOF
 name = "Adjective of the Day"
-description = "A new adjective every day, on the web and by email."
+description = "A new adjective every day."
 repo = "https://github.com/dfbr/adjectiveOfTheDay"
-units = ["adjectives-web.service", "adjectives-send.timer", "adjectives-update.timer"]
+units = ["adjectives-web.service", "adjectives-update.timer"]
 
 [[links]]
 label = "Website"
@@ -293,9 +242,7 @@ cat <<EOF
 
 Done.
   Website:      $BASE_URL/
-  Daily email:  $SEND_TIME ($(date +%Z))
   Updates:      nightly from GitHub, around 04:20
-  Test email:   python3 -m flask --app app send-test you@example.com
   Logs:         journalctl -u 'adjectives-*' -f
 EOF
 if [[ $NGINX_HINT -eq 1 ]]; then

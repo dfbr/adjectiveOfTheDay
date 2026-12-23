@@ -62,7 +62,6 @@ h1.page { font-size: clamp(2.25rem, 6vw, 3.25rem); margin: 0 0 1.25rem; }
 .turn [rel=next] { margin-left: auto; }
 
 aside > section > h2:first-child, .card > h2:first-child { margin-top: 0; }
-aside > section + section { margin-top: 2.5rem; }
 
 .card { background: var(--paper); padding: 1.25rem 1.25rem .5rem; border: 1px solid var(--rule); }
 .card h2 { border-bottom: 3px double var(--margin); padding-bottom: .5rem; margin-bottom: 0; }
@@ -82,7 +81,6 @@ label { display: block; margin-bottom: .3rem; }
 input { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--faded); border-right: 0; border-radius: 0; padding: .4rem .6rem; }
 button { font: inherit; color: #fff; background: var(--cloth); border: 1px solid var(--cloth); padding: .4rem 1rem; cursor: pointer; }
 button:hover { background: var(--cloth-dark); }
-.error { color: var(--margin); margin: .5rem 0 0; }
 
 .finders { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 1.25rem 2.5rem; margin-bottom: 2.5rem; max-width: 50rem; }
 .months { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); gap: 1.75rem; align-items: start; }
