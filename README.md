@@ -82,8 +82,8 @@ month, which is there to be read but also prevents that.
   unsubscribe link.
 - If sending fails, it's retried every 15 minutes. If the Pi was off at the usual time,
   the email goes out when it's next on. Each send is recorded, so a retry doesn't send twice.
-- The email contains the whole entry. Its links open only on devices on the tailnet, so
-  someone without Tailscale could read it but couldn't confirm or unsubscribe.
+- The email contains the whole entry and links to the public site (`PUBLIC_URL`). Only the
+  confirm and unsubscribe links go to the Pi, so those two need Tailscale.
 - The app password is in `instance/config.toml` (mode 600, not in git).
 
 ```sh

@@ -17,6 +17,7 @@ def build(to: str, subject: str, template: str, unsubscribe_url: str | None = No
     cfg = current_app.config
     user, domain = cfg["MAIL_FROM"].rsplit("@", 1)
     context["unsubscribe_url"] = unsubscribe_url
+    context["public_url"] = cfg["PUBLIC_URL"].rstrip("/")
     msg = EmailMessage(policy=POLICY)
     msg["From"] = Address(cfg["SITE_NAME"], user, domain)
     msg["To"] = to

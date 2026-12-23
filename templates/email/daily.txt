@@ -18,7 +18,6 @@ Similar:  {{ entry.similar|join(', ') }}
 Opposite: {{ entry.opposite|join(', ') }}
 Related:  {{ entry.related|join(', ') }}
 
-Past adjectives: {{ url_for('archive', _external=True) }}
-{% if unsubscribe_url %}Unsubscribe: {{ unsubscribe_url }}
-{% endif %}(Links open only on devices connected to Tailscale.)
-{% endautoescape %}
+Past adjectives: {{ public_url }}/archive/
+{% if unsubscribe_url %}Unsubscribe (on a device connected to Tailscale): {{ unsubscribe_url }}
+{% endif %}{% endautoescape %}

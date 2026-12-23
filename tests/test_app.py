@@ -146,6 +146,11 @@ def test_signup_send_once_unsubscribe(app, client, outbox):
 
     assert f"\nList-Unsubscribe: <{BASE}/unsubscribe/".encode() in daily.as_bytes(), "sent unencoded, on one line"
 
+    for part in ("plain", "html"):
+        text = daily.get_body((part,)).get_content()
+        assert "https://adjectives.dfbr.co.uk/archive/" in text
+        assert text.count(BASE) == 1, "only the unsubscribe link goes to the Pi"
+
     path = link(daily, "unsubscribe")
     assert "Stop sending" in client.get(path).text
     assert client.post(path).status_code == 200

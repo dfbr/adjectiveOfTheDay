@@ -26,7 +26,8 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.config.from_mapping(
         SITE_NAME="Adjective of the Day",
         PUBLIC=False,                      # True for the GitHub Pages build: no email features
-        BASE_URL="http://127.0.0.1:5000",  # what links in emails start with
+        BASE_URL="http://127.0.0.1:5000",  # this site: confirm and unsubscribe links in emails
+        PUBLIC_URL="https://adjectives.dfbr.co.uk",  # the public site: all other links in emails
         FIRST_DAY="2026-12-22",            # the archive begins here
         SEND_TIME="07:00",                 # only for the wording; the systemd timer does the work
         SMTP_HOST="smtp.fastmail.com",
